@@ -113,9 +113,9 @@ app.post('/api/:service', async (req, res) => {
       });
     }
 
-    invoice.redeemed = true;
     const prompt = PROMPTS[invoice.service];
     const { text, backend } = await runAi(prompt.system, prompt.user(invoice.input));
+    invoice.redeemed = true;
     return res.json({
       answer: text,
       backend,

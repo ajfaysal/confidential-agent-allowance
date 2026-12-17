@@ -1,0 +1,119 @@
+{
+  "network": "bsc-testnet",
+  "chainId": 97,
+  "vault": "0x14762b345b45089cfdf00b42daf22a8a26074b68",
+  "vaultExplorer": "https://testnet.bscscan.com/address/0x14762b345b45089cfdf00b42daf22a8a26074b68",
+  "token": "0xbD875FBC6048461f703691793049Da082CeF9e78",
+  "underlying": "0xF468c93b4F9c5Fc72698d0674B7C5c61ceD124DC",
+  "owner": "0xA4BEeCDEE33cc14B80E1355589a3ed4b89d62CE3",
+  "agent": "0x859B6F0192793551ddA4E1caDc514F1Cab2ab7Cd",
+  "provider": "0xdC06D5AB792337e141877B0AE694Ec9c1DC836CD",
+  "deployTxs": {
+    "deploy": {
+      "txHash": "0x6f05a2e39de65c6876db85bcd4d3e59763dd5b89be66bb9471d380f9f38f6cb2",
+      "explorer": "https://testnet.bscscan.com/tx/0x6f05a2e39de65c6876db85bcd4d3e59763dd5b89be66bb9471d380f9f38f6cb2"
+    },
+    "mint": {
+      "txHash": "0x8e76637bfd26b9bf1b95d5340103d1917b7c09f5eb2d0456d8b8ee1ae593301b",
+      "explorer": "https://testnet.bscscan.com/tx/0x8e76637bfd26b9bf1b95d5340103d1917b7c09f5eb2d0456d8b8ee1ae593301b"
+    },
+    "approve": {
+      "txHash": "0x6a864480e86e72a13f419642daf92a51f958dbd925a52ef7675160f1022d19fb",
+      "explorer": "https://testnet.bscscan.com/tx/0x6a864480e86e72a13f419642daf92a51f958dbd925a52ef7675160f1022d19fb"
+    },
+    "wrap": {
+      "txHash": "0x319742da2163d5ffbb626abda70c437ac6b7c2290ca5d896b47217f1fc164de6",
+      "explorer": "https://testnet.bscscan.com/tx/0x319742da2163d5ffbb626abda70c437ac6b7c2290ca5d896b47217f1fc164de6"
+    },
+    "setCaps": {
+      "txHash": "0x34e34045ce5c0f18091e584d1de66fa7935e99728e3823fe9b08c76f845dfa22",
+      "explorer": "https://testnet.bscscan.com/tx/0x34e34045ce5c0f18091e584d1de66fa7935e99728e3823fe9b08c76f845dfa22"
+    },
+    "setProvider": {
+      "txHash": "0xd960b929b953492db85007d537b7e1a2f8d7fd25bf55a76ee89e5bf628ca9e97",
+      "explorer": "https://testnet.bscscan.com/tx/0xd960b929b953492db85007d537b7e1a2f8d7fd25bf55a76ee89e5bf628ca9e97"
+    }
+  },
+  "autopilot": [
+    {
+      "step": "ask",
+      "invoiceId": "inv_3fe20296ee97448a",
+      "txHash": "0x837116044b1dc019ba2d01623860ec3a7f682998122c326fb3171670329b04a6",
+      "explorer": "https://testnet.bscscan.com/tx/0x837116044b1dc019ba2d01623860ec3a7f682998122c326fb3171670329b04a6",
+      "status": "success",
+      "blockNumber": "149007586",
+      "gasUsed": "893738",
+      "paidBaseUnits": "50000",
+      "paidDisplay": "0.05",
+      "verified": true
+    },
+    {
+      "step": "summarize",
+      "invoiceId": "inv_097603f73d777ebd",
+      "txHash": "0xfdead81d51499afe413b37cb7b9a47990d17eb4063dca074fb6f6d3a6dfdf7ae",
+      "explorer": "https://testnet.bscscan.com/tx/0xfdead81d51499afe413b37cb7b9a47990d17eb4063dca074fb6f6d3a6dfdf7ae",
+      "status": "success",
+      "blockNumber": "149007702",
+      "gasUsed": "868361",
+      "paidBaseUnits": "100000",
+      "paidDisplay": "0.1",
+      "verified": true
+    },
+    {
+      "step": "over-cap-refusal",
+      "invoiceId": "inv_d786d67670cc9bb7",
+      "txHash": "0x05c587572ee30f01d150051e91c765bc3295f4db0bac16b8ca0368809b17f4be",
+      "explorer": "https://testnet.bscscan.com/tx/0x05c587572ee30f01d150051e91c765bc3295f4db0bac16b8ca0368809b17f4be",
+      "status": "success",
+      "blockNumber": "149007760",
+      "gasUsed": "868361",
+      "paidBaseUnits": "0",
+      "paidDisplay": "0",
+      "verified": true
+    },
+    {
+      "step": "translate",
+      "invoiceId": "inv_e671102852ccfd65",
+      "txHash": "0x03656014320fdc79629c9fd087b504f68205752bacca79a10dfda484885af71d",
+      "explorer": "https://testnet.bscscan.com/tx/0x03656014320fdc79629c9fd087b504f68205752bacca79a10dfda484885af71d",
+      "status": "success",
+      "blockNumber": "149007813",
+      "gasUsed": "868337",
+      "paidBaseUnits": "50000",
+      "paidDisplay": "0.05",
+      "verified": true
+    },
+    {
+      "step": "sentiment",
+      "invoiceId": "inv_5ab2beb415396b78",
+      "txHash": "0x9967ace06855326cf7832c7f0fad0e37008ababee8ff0b1962e4bcf1194cf804",
+      "explorer": "https://testnet.bscscan.com/tx/0x9967ace06855326cf7832c7f0fad0e37008ababee8ff0b1962e4bcf1194cf804",
+      "status": "success",
+      "blockNumber": "149007873",
+      "gasUsed": "868325",
+      "paidBaseUnits": "30000",
+      "paidDisplay": "0.03",
+      "verified": true
+    },
+    {
+      "step": "sentiment-completion",
+      "invoiceId": "inv_008726e554c745be",
+      "txHash": "0x150b79c10c8aae06c2860dcb305ff431223efd59678dc2ab39c02e642338b3c8",
+      "explorer": "https://testnet.bscscan.com/tx/0x150b79c10c8aae06c2860dcb305ff431223efd59678dc2ab39c02e642338b3c8",
+      "status": "success",
+      "blockNumber": "149008281",
+      "gasUsed": "868373",
+      "paidBaseUnits": "30000",
+      "paidDisplay": "0.03",
+      "verified": true
+    }
+  ],
+  "sentimentAnswer": "Sentiment: Negative\nConfidence: 85%",
+  "ownerDecrypted": {
+    "perCallCapBaseUnits": "500000",
+    "dailyBudgetBaseUnits": "5000000",
+    "spentTodayBaseUnits": "260000"
+  },
+  "note": "The first sentiment payment (step \"sentiment\") succeeded on-chain while free AI backends briefly failed; \"sentiment-completion\" is a fresh purchase that delivered the answer. All amounts verified by owner decryption of on-chain receipt handles.",
+  "verifiedAt": "2026-12-17T13:13:53.072Z"
+}

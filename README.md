@@ -94,7 +94,24 @@ npm run build:web                 # rebuilds docs/ with the deployed addresses
 
 ## Live deployment (BSC testnet)
 
-See [`deployments.json`](deployments.json) for the current addresses and transaction hashes, and the website's Security section for BscScan links. Zama's published BSC testnet tokens are used throughout:
+Deployed and verified end-to-end on BSC testnet (chain 97) on 2026-12-17. Machine-readable records: [`deployments.json`](deployments.json) (addresses + setup transactions) and [`proof.json`](proof.json) (Autopilot run, independently re-verified).
+
+- **ConfidentialAllowance vault:** [`0x14762b345b45089cfdf00b42daf22a8a26074b68`](https://testnet.bscscan.com/address/0x14762b345b45089cfdf00b42daf22a8a26074b68)
+- Deploy: [tx](https://testnet.bscscan.com/tx/0x6f05a2e39de65c6876db85bcd4d3e59763dd5b89be66bb9471d380f9f38f6cb2) · Wrap 20 cUSDC into vault: [tx](https://testnet.bscscan.com/tx/0x319742da2163d5ffbb626abda70c437ac6b7c2290ca5d896b47217f1fc164de6) · Encrypted caps set (0.50/call, 5.00/day): [tx](https://testnet.bscscan.com/tx/0x34e34045ce5c0f18091e584d1de66fa7935e99728e3823fe9b08c76f845dfa22)
+
+### Autopilot proof run (all amounts encrypted on-chain; verified by owner decryption of receipt handles)
+
+| Step | Paid | Transaction |
+| --- | --- | --- |
+| Ask | 0.05 cUSDC | [tx](https://testnet.bscscan.com/tx/0x837116044b1dc019ba2d01623860ec3a7f682998122c326fb3171670329b04a6) |
+| Summarize | 0.10 cUSDC | [tx](https://testnet.bscscan.com/tx/0xfdead81d51499afe413b37cb7b9a47990d17eb4063dca074fb6f6d3a6dfdf7ae) |
+| Over-cap attempt (2.00 vs 0.50 cap) | **0 — refused on-chain** | [tx](https://testnet.bscscan.com/tx/0x05c587572ee30f01d150051e91c765bc3295f4db0bac16b8ca0368809b17f4be) |
+| Translate | 0.05 cUSDC | [tx](https://testnet.bscscan.com/tx/0x03656014320fdc79629c9fd087b504f68205752bacca79a10dfda484885af71d) |
+| Sentiment | 0.03 cUSDC | [tx](https://testnet.bscscan.com/tx/0x9967ace06855326cf7832c7f0fad0e37008ababee8ff0b1962e4bcf1194cf804) |
+
+Open any transaction on BscScan: you will see a payment to the vault, but no amount, no balance and no cap anywhere — those exist only as ciphertext. The paid amounts above were recovered by decrypting the on-chain receipt handles with the owner's key.
+
+Zama's published BSC testnet tokens are used throughout:
 
 - cUSDCMock (confidential token): `0xbD875FBC6048461f703691793049Da082CeF9e78`
 - USDCMock (underlying, public test mint): `0xF468c93b4F9c5Fc72698d0674B7C5c61ceD124DC`

@@ -1,0 +1,19 @@
+{
+  "network": "bsc-testnet",
+  "chainId": 97,
+  "vault": "0x14762b345b45089cfdf00b42daf22a8a26074b68",
+  "token": "0xbD875FBC6048461f703691793049Da082CeF9e78",
+  "underlying": "0xF468c93b4F9c5Fc72698d0674B7C5c61ceD124DC",
+  "owner": "0xA4BEeCDEE33cc14B80E1355589a3ed4b89d62CE3",
+  "agent": "0x859B6F0192793551ddA4E1caDc514F1Cab2ab7Cd",
+  "provider": "0xdC06D5AB792337e141877B0AE694Ec9c1DC836CD",
+  "txs": {
+    "deploy": "0x6f05a2e39de65c6876db85bcd4d3e59763dd5b89be66bb9471d380f9f38f6cb2",
+    "mint": "0x8e76637bfd26b9bf1b95d5340103d1917b7c09f5eb2d0456d8b8ee1ae593301b",
+    "approve": "0x6a864480e86e72a13f419642daf92a51f958dbd925a52ef7675160f1022d19fb",
+    "wrap": "0x319742da2163d5ffbb626abda70c437ac6b7c2290ca5d896b47217f1fc164de6",
+    "setCaps": "0x34e34045ce5c0f18091e584d1de66fa7935e99728e3823fe9b08c76f845dfa22",
+    "setProvider": "0xd960b929b953492db85007d537b7e1a2f8d7fd25bf55a76ee89e5bf628ca9e97"
+  },
+  "deployedAt": "2026-12-17T13:02:11.103Z"
+}
