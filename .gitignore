@@ -5,5 +5,3 @@ coverage/
 ignition/deployments/
 .env
 *.tsbuildinfo
-docs/app.js
-docs/app.js.map
