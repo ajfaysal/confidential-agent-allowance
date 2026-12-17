@@ -1,119 +1,203 @@
 {
   "network": "bsc-testnet",
   "chainId": 97,
-  "vault": "0x14762b345b45089cfdf00b42daf22a8a26074b68",
-  "vaultExplorer": "https://testnet.bscscan.com/address/0x14762b345b45089cfdf00b42daf22a8a26074b68",
+  "vault": "0x56348a8bf4f82c1290cc6f041b6beb6182f2cafb",
+  "vaultExplorer": "https://testnet.bscscan.com/address/0x56348a8bf4f82c1290cc6f041b6beb6182f2cafb",
   "token": "0xbD875FBC6048461f703691793049Da082CeF9e78",
   "underlying": "0xF468c93b4F9c5Fc72698d0674B7C5c61ceD124DC",
   "owner": "0xA4BEeCDEE33cc14B80E1355589a3ed4b89d62CE3",
-  "agent": "0x859B6F0192793551ddA4E1caDc514F1Cab2ab7Cd",
+  "agents": [
+    {
+      "id": "research",
+      "name": "Research Agent",
+      "address": "0x859B6F0192793551ddA4E1caDc514F1Cab2ab7Cd",
+      "cap": "500000",
+      "budget": "5000000"
+    },
+    {
+      "id": "scout",
+      "name": "Scout Agent",
+      "address": "0xDB3C12f13182C75D38a56d5dD9B69dC64600D959",
+      "cap": "100000",
+      "budget": "1000000"
+    }
+  ],
   "provider": "0xdC06D5AB792337e141877B0AE694Ec9c1DC836CD",
   "deployTxs": {
     "deploy": {
-      "txHash": "0x6f05a2e39de65c6876db85bcd4d3e59763dd5b89be66bb9471d380f9f38f6cb2",
-      "explorer": "https://testnet.bscscan.com/tx/0x6f05a2e39de65c6876db85bcd4d3e59763dd5b89be66bb9471d380f9f38f6cb2"
+      "txHash": "0xaf2e0ad8f4ef0798065954a09e9dc9abb70268277359d088d580a83111c51f2c",
+      "explorer": "https://testnet.bscscan.com/tx/0xaf2e0ad8f4ef0798065954a09e9dc9abb70268277359d088d580a83111c51f2c"
     },
     "mint": {
-      "txHash": "0x8e76637bfd26b9bf1b95d5340103d1917b7c09f5eb2d0456d8b8ee1ae593301b",
-      "explorer": "https://testnet.bscscan.com/tx/0x8e76637bfd26b9bf1b95d5340103d1917b7c09f5eb2d0456d8b8ee1ae593301b"
+      "txHash": "0x1d77e2715758021fd59fe8ebd2c317ea96684d4ded0cbeda6b1fe8523931b520",
+      "explorer": "https://testnet.bscscan.com/tx/0x1d77e2715758021fd59fe8ebd2c317ea96684d4ded0cbeda6b1fe8523931b520"
     },
     "approve": {
-      "txHash": "0x6a864480e86e72a13f419642daf92a51f958dbd925a52ef7675160f1022d19fb",
-      "explorer": "https://testnet.bscscan.com/tx/0x6a864480e86e72a13f419642daf92a51f958dbd925a52ef7675160f1022d19fb"
+      "txHash": "0x8bb58361db836f19d0487bc719a1abed76e53a7f30a2ad435966b165ceb7b001",
+      "explorer": "https://testnet.bscscan.com/tx/0x8bb58361db836f19d0487bc719a1abed76e53a7f30a2ad435966b165ceb7b001"
     },
     "wrap": {
-      "txHash": "0x319742da2163d5ffbb626abda70c437ac6b7c2290ca5d896b47217f1fc164de6",
-      "explorer": "https://testnet.bscscan.com/tx/0x319742da2163d5ffbb626abda70c437ac6b7c2290ca5d896b47217f1fc164de6"
+      "txHash": "0xa7b13cb3ef4b9e05d485c87745ebc82a1e07dbb5e2b80fd8165b2fac40173dd0",
+      "explorer": "https://testnet.bscscan.com/tx/0xa7b13cb3ef4b9e05d485c87745ebc82a1e07dbb5e2b80fd8165b2fac40173dd0"
     },
-    "setCaps": {
-      "txHash": "0x34e34045ce5c0f18091e584d1de66fa7935e99728e3823fe9b08c76f845dfa22",
-      "explorer": "https://testnet.bscscan.com/tx/0x34e34045ce5c0f18091e584d1de66fa7935e99728e3823fe9b08c76f845dfa22"
+    "addAgent_research": {
+      "txHash": "0xdacc3edd1761bc34182e68d941d4f5d1a46ffb2877d11175effebe40df421cbe",
+      "explorer": "https://testnet.bscscan.com/tx/0xdacc3edd1761bc34182e68d941d4f5d1a46ffb2877d11175effebe40df421cbe"
+    },
+    "addAgent_scout": {
+      "txHash": "0x9753a1bbc63206223908d1673494e0182398fb67ff55d2c5a4e909341aa81ef5",
+      "explorer": "https://testnet.bscscan.com/tx/0x9753a1bbc63206223908d1673494e0182398fb67ff55d2c5a4e909341aa81ef5"
     },
     "setProvider": {
-      "txHash": "0xd960b929b953492db85007d537b7e1a2f8d7fd25bf55a76ee89e5bf628ca9e97",
-      "explorer": "https://testnet.bscscan.com/tx/0xd960b929b953492db85007d537b7e1a2f8d7fd25bf55a76ee89e5bf628ca9e97"
+      "txHash": "0xc953024f60c59cd63f6bd4de9e0c0c41ca4da87d86aeee936169848533d66761",
+      "explorer": "https://testnet.bscscan.com/tx/0xc953024f60c59cd63f6bd4de9e0c0c41ca4da87d86aeee936169848533d66761"
     }
   },
   "autopilot": [
     {
+      "agent": "research",
       "step": "ask",
-      "invoiceId": "inv_3fe20296ee97448a",
-      "txHash": "0x837116044b1dc019ba2d01623860ec3a7f682998122c326fb3171670329b04a6",
-      "explorer": "https://testnet.bscscan.com/tx/0x837116044b1dc019ba2d01623860ec3a7f682998122c326fb3171670329b04a6",
+      "invoiceId": "inv_c32cb1d2e30ab40b",
+      "txHash": "0x0859b10b6df33c858c91e52d306e4b62908df0cb1c6ed07663c671378f57edf5",
+      "explorer": "https://testnet.bscscan.com/tx/0x0859b10b6df33c858c91e52d306e4b62908df0cb1c6ed07663c671378f57edf5",
       "status": "success",
-      "blockNumber": "149007586",
-      "gasUsed": "893738",
+      "blockNumber": "149018338",
+      "gasUsed": "897445",
       "paidBaseUnits": "50000",
       "paidDisplay": "0.05",
-      "verified": true
+      "verified": true,
+      "answerPreview": "AI agents require spending limits on API calls to prevent excessive costs and ensure financial accountability. These limits also help manage resource allocation"
     },
     {
+      "agent": "research",
       "step": "summarize",
-      "invoiceId": "inv_097603f73d777ebd",
-      "txHash": "0xfdead81d51499afe413b37cb7b9a47990d17eb4063dca074fb6f6d3a6dfdf7ae",
-      "explorer": "https://testnet.bscscan.com/tx/0xfdead81d51499afe413b37cb7b9a47990d17eb4063dca074fb6f6d3a6dfdf7ae",
+      "invoiceId": "inv_b6052af507364143",
+      "txHash": "0x1434b458df54e5195fbdb3fb61d6b0016c077aacf5c03793f1b3da8da64d12c7",
+      "explorer": "https://testnet.bscscan.com/tx/0x1434b458df54e5195fbdb3fb61d6b0016c077aacf5c03793f1b3da8da64d12c7",
       "status": "success",
-      "blockNumber": "149007702",
-      "gasUsed": "868361",
+      "blockNumber": "149018645",
+      "gasUsed": "897421",
       "paidBaseUnits": "100000",
       "paidDisplay": "0.1",
-      "verified": true
+      "verified": true,
+      "answerPreview": "AI agents require spending limits to avoid excessive costs and unexpected charges. Encrypted caps ensure these limits are enforced while keeping the budget conf"
     },
     {
-      "step": "over-cap-refusal",
-      "invoiceId": "inv_d786d67670cc9bb7",
-      "txHash": "0x05c587572ee30f01d150051e91c765bc3295f4db0bac16b8ca0368809b17f4be",
-      "explorer": "https://testnet.bscscan.com/tx/0x05c587572ee30f01d150051e91c765bc3295f4db0bac16b8ca0368809b17f4be",
+      "agent": "research",
+      "step": "summarize-overcap",
+      "invoiceId": "inv_7f77433b3092c297",
+      "txHash": "0xa3ef4e61b6713055fc2ba3985292002e8bd8f004a8cc1ce41f43aa77249804b9",
+      "explorer": "https://testnet.bscscan.com/tx/0xa3ef4e61b6713055fc2ba3985292002e8bd8f004a8cc1ce41f43aa77249804b9",
       "status": "success",
-      "blockNumber": "149007760",
-      "gasUsed": "868361",
+      "blockNumber": "149018717",
+      "gasUsed": "897457",
       "paidBaseUnits": "0",
       "paidDisplay": "0",
-      "verified": true
+      "verified": true,
+      "answerPreview": ""
     },
     {
+      "agent": "research",
       "step": "translate",
-      "invoiceId": "inv_e671102852ccfd65",
-      "txHash": "0x03656014320fdc79629c9fd087b504f68205752bacca79a10dfda484885af71d",
-      "explorer": "https://testnet.bscscan.com/tx/0x03656014320fdc79629c9fd087b504f68205752bacca79a10dfda484885af71d",
+      "invoiceId": "inv_9a8b637f0def3761",
+      "txHash": "0x69ab74a8d6b78c7ba22a880727bb4d876c582b7c8d4b2437998e7c3d9bc70d0a",
+      "explorer": "https://testnet.bscscan.com/tx/0x69ab74a8d6b78c7ba22a880727bb4d876c582b7c8d4b2437998e7c3d9bc70d0a",
       "status": "success",
-      "blockNumber": "149007813",
-      "gasUsed": "868337",
+      "blockNumber": "149018774",
+      "gasUsed": "897445",
       "paidBaseUnits": "50000",
       "paidDisplay": "0.05",
-      "verified": true
+      "verified": true,
+      "answerPreview": "গোপনীয় পেমেন্টগুলি বাজেটকে নিজস্ব রাখে।"
     },
     {
+      "agent": "research",
       "step": "sentiment",
-      "invoiceId": "inv_5ab2beb415396b78",
-      "txHash": "0x9967ace06855326cf7832c7f0fad0e37008ababee8ff0b1962e4bcf1194cf804",
-      "explorer": "https://testnet.bscscan.com/tx/0x9967ace06855326cf7832c7f0fad0e37008ababee8ff0b1962e4bcf1194cf804",
+      "invoiceId": "inv_a7707e2e43066d0e",
+      "txHash": "0xc5cf66f1c7bc3c2f3b790a73b7570d90426f0d8315ec039d622d03a94518055c",
+      "explorer": "https://testnet.bscscan.com/tx/0xc5cf66f1c7bc3c2f3b790a73b7570d90426f0d8315ec039d622d03a94518055c",
       "status": "success",
-      "blockNumber": "149007873",
-      "gasUsed": "868325",
+      "blockNumber": "149019067",
+      "gasUsed": "897445",
       "paidBaseUnits": "30000",
       "paidDisplay": "0.03",
-      "verified": true
+      "verified": true,
+      "answerPreview": "Sentiment: Negative\nConfidence: 85%"
     },
     {
-      "step": "sentiment-completion",
-      "invoiceId": "inv_008726e554c745be",
-      "txHash": "0x150b79c10c8aae06c2860dcb305ff431223efd59678dc2ab39c02e642338b3c8",
-      "explorer": "https://testnet.bscscan.com/tx/0x150b79c10c8aae06c2860dcb305ff431223efd59678dc2ab39c02e642338b3c8",
+      "agent": "scout",
+      "step": "ask",
+      "invoiceId": "inv_1de3d4a9157b745c",
+      "txHash": "0xfb843dde07b09e66c0dfde45a52bb2ec8e61ee230198d947c2cbb06fe9b4048a",
+      "explorer": "https://testnet.bscscan.com/tx/0xfb843dde07b09e66c0dfde45a52bb2ec8e61ee230198d947c2cbb06fe9b4048a",
       "status": "success",
-      "blockNumber": "149008281",
-      "gasUsed": "868373",
+      "blockNumber": "149019189",
+      "gasUsed": "897445",
+      "paidBaseUnits": "50000",
+      "paidDisplay": "0.05",
+      "verified": true,
+      "answerPreview": "A confidential payment is a transaction where the amount, sender, and recipient details are hidden from public view to ensure privacy and security."
+    },
+    {
+      "agent": "scout",
+      "step": "summarize",
+      "invoiceId": "inv_eba4525a9998c686",
+      "txHash": "0x46dec69945ed28d110df47ef786ee67eaf07cb0caaf6115fde8c21470048b1f7",
+      "explorer": "https://testnet.bscscan.com/tx/0x46dec69945ed28d110df47ef786ee67eaf07cb0caaf6115fde8c21470048b1f7",
+      "status": "success",
+      "blockNumber": "149019256",
+      "gasUsed": "897445",
+      "paidBaseUnits": "100000",
+      "paidDisplay": "0.1",
+      "verified": true,
+      "answerPreview": "Scout agents focus on identifying potential opportunities in the small-cap market segment. They operate with limited budgets, making numerous small investments "
+    },
+    {
+      "agent": "scout",
+      "step": "summarize-overcap",
+      "invoiceId": "inv_2eade9500bf53da1",
+      "txHash": "0x2fe4ac5dd46b4f6c474a0bbd09e41ce38f8ca011fc05046b2ec443502234bbcd",
+      "explorer": "https://testnet.bscscan.com/tx/0x2fe4ac5dd46b4f6c474a0bbd09e41ce38f8ca011fc05046b2ec443502234bbcd",
+      "status": "success",
+      "blockNumber": "149019329",
+      "gasUsed": "897457",
+      "paidBaseUnits": "0",
+      "paidDisplay": "0",
+      "verified": true,
+      "answerPreview": ""
+    },
+    {
+      "agent": "scout",
+      "step": "sentiment",
+      "invoiceId": "inv_22eb43ddfa2af95e",
+      "txHash": "0x5d870b3d933ce729aa51285eb1e908d6ee3c53a35e2646de2a589520ca4c358f",
+      "explorer": "https://testnet.bscscan.com/tx/0x5d870b3d933ce729aa51285eb1e908d6ee3c53a35e2646de2a589520ca4c358f",
+      "status": "success",
+      "blockNumber": "149019384",
+      "gasUsed": "897433",
       "paidBaseUnits": "30000",
       "paidDisplay": "0.03",
-      "verified": true
+      "verified": true,
+      "answerPreview": "Sentiment: Positive\nConfidence: 85%"
     }
   ],
-  "sentimentAnswer": "Sentiment: Negative\nConfidence: 85%",
   "ownerDecrypted": {
-    "perCallCapBaseUnits": "500000",
-    "dailyBudgetBaseUnits": "5000000",
-    "spentTodayBaseUnits": "260000"
+    "research": {
+      "address": "0x859B6F0192793551ddA4E1caDc514F1Cab2ab7Cd",
+      "capBaseUnits": "500000",
+      "budgetBaseUnits": "5000000",
+      "spentTodayBaseUnits": "460000"
+    },
+    "scout": {
+      "address": "0xDB3C12f13182C75D38a56d5dD9B69dC64600D959",
+      "capBaseUnits": "100000",
+      "budgetBaseUnits": "1000000",
+      "spentTodayBaseUnits": "360000"
+    }
   },
-  "note": "The first sentiment payment (step \"sentiment\") succeeded on-chain while free AI backends briefly failed; \"sentiment-completion\" is a fresh purchase that delivered the answer. All amounts verified by owner decryption of on-chain receipt handles.",
-  "verifiedAt": "2026-12-17T13:13:53.072Z"
+  "isolation": {
+    "scoutCanDecryptResearchSpend": false,
+    "verified": true
+  },
+  "verifiedAt": "2026-12-17T14:39:46.110Z"
 }

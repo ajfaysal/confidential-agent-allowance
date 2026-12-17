@@ -214,3 +214,25 @@ td:first-child{color:var(--muted);font-weight:600}
 .mobile-menu[hidden]{display:none!important}
 
 [hidden]{display:none!important}
+
+/* Multi-agent switcher + comparison + developer/mainnet sections */
+.agent-switch{display:grid;grid-template-columns:1fr 1fr;gap:.9rem;margin:1rem 0}
+.agent-card{text-align:left;background:rgba(6,10,22,.55);border:1px solid var(--line);border-radius:16px;padding:1rem 1.1rem;color:var(--text);cursor:pointer;display:flex;flex-direction:column;gap:.25rem;min-height:96px;transition:border-color .2s ease,background .2s ease}
+.agent-card strong{font-family:var(--display);font-size:1.05rem}
+.agent-card small{color:var(--muted)}
+.agent-card .agent-spent{color:var(--accent2,#2dd4bf);font-weight:700;font-size:.92rem}
+.agent-card.selected{border-color:rgba(139,108,255,.75);background:linear-gradient(135deg,rgba(139,108,255,.16),rgba(45,212,191,.08))}
+.agent-card:focus-visible{outline:2px solid var(--focus,#8b6cff);outline-offset:2px}
+.compare-grid{display:grid;grid-template-columns:1fr 1fr;gap:.8rem;margin:.6rem 0}
+.compare-col h5{margin:.2rem 0 .5rem;font-family:var(--display);font-size:.92rem}
+.chain-col{border-right:1px dashed var(--line);padding-right:.8rem}
+.code-head{display:flex;justify-content:space-between;align-items:center;margin-bottom:.6rem;font-weight:700;font-family:var(--display)}
+.code-block{background:rgba(4,7,16,.85);border:1px solid var(--line);border-radius:14px;padding:1rem;overflow-x:auto;font-size:.86rem;line-height:1.55;color:#dbe7ff;white-space:pre}
+.gas-table{width:100%;border-collapse:collapse;margin:.6rem 0 1rem}
+.gas-table th,.gas-table td{border-bottom:1px solid var(--line);padding:.6rem .5rem;text-align:left}
+.gas-table th{font-family:var(--display)}
+.readiness-grid{display:grid;grid-template-columns:repeat(3,1fr);gap:1rem}
+.readiness-grid h4{margin:.2rem 0 .4rem;font-family:var(--display)}
+.readiness-grid p{color:var(--muted);margin:0}
+@media (max-width:980px){.readiness-grid{grid-template-columns:1fr}}
+@media (max-width:560px){.agent-switch{grid-template-columns:1fr}.compare-grid{grid-template-columns:1fr}.chain-col{border-right:none;padding-right:0}}

@@ -30,6 +30,7 @@ export class VeilAgent {
       address: VAULT_ADDRESS,
       abi: VAULT_ABI,
       functionName: fnName,
+      args: [this.account.address],
     });
     return decryptUint64(this.sdk, handle, VAULT_ADDRESS);
   }
@@ -85,12 +86,19 @@ export class VeilAgent {
       if (paid === 0n) return { refused: true, paid, txHash: hash, invoiceId: invoice.invoiceId };
     }
 
-    const retry = await fetch(`${this.apiBase}/api/${serviceId}`, {
-      method: 'POST',
-      headers: { 'content-type': 'application/json', 'x-payment-tx': hash, 'x-invoice-id': invoice.invoiceBytes32 },
-      body: JSON.stringify({ input }),
-    });
-    const body = await retry.json();
+    let retry;
+    let body;
+    for (let attempt = 0; attempt < 4; attempt++) {
+      retry = await fetch(`${this.apiBase}/api/${serviceId}`, {
+        method: 'POST',
+        headers: { 'content-type': 'application/json', 'x-payment-tx': hash, 'x-invoice-id': invoice.invoiceBytes32 },
+        body: JSON.stringify({ input }),
+      });
+      body = await retry.json();
+      if (retry.status !== 502) break;
+      this.log('AI backend busy; payment proof stays redeemable — retrying answer fetch…');
+      await new Promise((r) => setTimeout(r, 12000));
+    }
     if (retry.status !== 200) {
       this.log(`Provider response ${retry.status}: ${body.error || 'unknown'}`);
       return { refused: true, paid: paid ?? 0n, txHash: hash, invoiceId: invoice.invoiceId, providerError: body.error };

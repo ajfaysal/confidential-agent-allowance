@@ -16,15 +16,18 @@ await page.route('**/*', async (route) => {
   const u = new URL(req.url());
   if (u.hostname === 'localhost' || u.hostname === '127.0.0.1') return route.continue();
   try {
-    const headers = { ...req.headers(), origin: 'https://ajfaysal.github.io', referer: 'https://ajfaysal.github.io/confidential-agent-allowance/' };
+    const fwdHeaders = { ...req.headers(), origin: 'https://ajfaysal.github.io', referer: 'https://ajfaysal.github.io/confidential-agent-allowance/' };
     const res = await fetch(req.url(), {
       method: req.method(),
-      headers,
+      headers: fwdHeaders,
       body: ['GET', 'HEAD'].includes(req.method()) ? undefined : req.postDataBuffer(),
     });
     const body = Buffer.from(await res.arrayBuffer());
     const headers = {};
     res.headers.forEach((v, k) => { if (!['content-encoding', 'transfer-encoding', 'content-length'].includes(k)) headers[k] = v; });
+    headers['access-control-allow-origin'] = '*';
+    headers['access-control-allow-headers'] = '*';
+    headers['access-control-allow-methods'] = '*';
     await route.fulfill({ status: res.status, headers, body });
   } catch (e) {
     await route.abort();
@@ -54,9 +57,13 @@ console.log('autopilot clicked; waiting for brief…');
 const deadline = Date.now() + 1500000;
 let lastLog = '';
 while (Date.now() < deadline) {
-  const state = await page.textContent('#apState');
-  const brief = await page.textContent('#apBrief');
-  const log = await page.textContent('#apLog');
+  const snap = await page.evaluate(() => ({
+    state: document.querySelector('#apState')?.textContent || '',
+    brief: document.querySelector('#apBrief')?.textContent || '',
+    log: document.querySelector('#apLog')?.textContent || '',
+  })).catch(() => null);
+  if (!snap) { await page.waitForTimeout(10000); continue; }
+  const { state, brief, log } = snap;
   if (log !== lastLog) {
     console.log('[apLog]', log.slice(lastLog.length).trim().slice(0, 500));
     lastLog = log;
@@ -67,6 +74,33 @@ while (Date.now() < deadline) {
 }
 console.log('brief:', (await page.textContent('#apBrief')).slice(0, 600));
 console.log('log tail:', (await page.textContent('#apLog')).slice(-800));
+
+console.log('cmpPaid:', await page.textContent('#cmpPaid'));
+console.log('cmpTx:', await page.textContent('#cmpTx'));
+console.log('spentResearch:', await page.textContent('#spentResearch'));
+
+// Switch to Scout and run its Autopilot (isolation check).
+await page.evaluate(() => document.querySelector('#agentCardScout').click());
+await page.waitForTimeout(15000);
+console.log('viewCap after switch:', await page.textContent('#viewCap'));
+await page.evaluate(() => document.querySelector('#btnAutopilot').click());
+const deadline2 = Date.now() + 1200000;
+let lastLog2 = '';
+while (Date.now() < deadline2) {
+  const snap = await page.evaluate(() => ({
+    state: document.querySelector('#apState')?.textContent || '',
+    brief: document.querySelector('#apBrief')?.textContent || '',
+    log: document.querySelector('#apLog')?.textContent || '',
+  })).catch(() => null);
+  if (!snap) { await page.waitForTimeout(10000); continue; }
+  if (snap.log !== lastLog2) { console.log('[scoutLog]', snap.log.slice(lastLog2.length).trim().slice(0, 400)); lastLog2 = snap.log; }
+  if (snap.brief?.includes('Scout Agent')) break;
+  if (snap.state === 'Stopped') throw new Error('Scout autopilot stopped: ' + snap.log.slice(-400));
+  await page.waitForTimeout(12000);
+}
+console.log('scout brief:', (await page.textContent('#apBrief')).slice(0, 400));
+console.log('spentScout:', await page.textContent('#spentScout'));
+console.log('spentResearch after scout:', await page.textContent('#spentResearch'));
 
 await page.click('#btnDecrypt');
 await page.waitForTimeout(20000);

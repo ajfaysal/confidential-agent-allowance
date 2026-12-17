@@ -47,6 +47,12 @@ export const DEFAULT_CAP = 500_000n; // 0.50 per call
 export const DEFAULT_BUDGET = 5_000_000n; // 5.00 per day
 export const DEFAULT_FUND = 20_000_000n; // 20.00 vault funding
 
+// Multi-agent presets: separate encrypted caps/budgets per agent.
+export const AGENTS = [
+  { id: 'research', name: 'Research Agent', cap: 500_000n, budget: 5_000_000n, blurb: 'Deep research runs — higher per-call cap' },
+  { id: 'scout', name: 'Scout Agent', cap: 100_000n, budget: 1_000_000n, blurb: 'Cheap scanning tasks — tight limits' },
+];
+
 export function fmtUnits(v) {
   const n = typeof v === 'bigint' ? v : BigInt(v);
   const whole = n / UNIT;

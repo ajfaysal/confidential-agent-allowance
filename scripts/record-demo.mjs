@@ -21,15 +21,18 @@ await page.route('**/*', async (route) => {
   const u = new URL(req.url());
   if (u.hostname === 'localhost' || u.hostname === '127.0.0.1') return route.continue();
   try {
-    const headers = { ...req.headers(), origin: 'https://ajfaysal.github.io', referer: 'https://ajfaysal.github.io/confidential-agent-allowance/' };
+    const fwdHeaders = { ...req.headers(), origin: 'https://ajfaysal.github.io', referer: 'https://ajfaysal.github.io/confidential-agent-allowance/' };
     const res = await fetch(req.url(), {
       method: req.method(),
-      headers,
+      headers: fwdHeaders,
       body: ['GET', 'HEAD'].includes(req.method()) ? undefined : req.postDataBuffer(),
     });
     const body = Buffer.from(await res.arrayBuffer());
     const headers = {};
     res.headers.forEach((v, k) => { if (!['content-encoding', 'transfer-encoding', 'content-length'].includes(k)) headers[k] = v; });
+    headers['access-control-allow-origin'] = '*';
+    headers['access-control-allow-headers'] = '*';
+    headers['access-control-allow-methods'] = '*';
     await route.fulfill({ status: res.status, headers, body });
   } catch {
     await route.abort();
@@ -73,9 +76,13 @@ await page.evaluate(() => document.querySelector('#btnAutopilot').click());
 const deadline = Date.now() + 1500000;
 let lastLog = '';
 while (Date.now() < deadline) {
-  const state = await page.textContent('#apState');
-  const brief = await page.textContent('#apBrief');
-  const log = await page.textContent('#apLog');
+  const snap = await page.evaluate(() => ({
+    state: document.querySelector('#apState')?.textContent || '',
+    brief: document.querySelector('#apBrief')?.textContent || '',
+    log: document.querySelector('#apLog')?.textContent || '',
+  })).catch(() => null);
+  if (!snap) { await page.waitForTimeout(10000); continue; }
+  const { state, brief, log } = snap;
   if (log !== lastLog) {
     console.log('[apLog]', log.slice(lastLog.length).trim().slice(0, 300));
     lastLog = log;

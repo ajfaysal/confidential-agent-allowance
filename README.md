@@ -2,7 +2,7 @@
 
 **Give your AI agent a card. Keep the limits secret.**
 
-VeilCard is a budget-capped payment vault for autonomous AI agents on BNB Chain. An owner funds the vault with confidential stablecoins (ERC-7984) and sets an encrypted per-call cap and encrypted daily budget. The agent buys AI API calls autonomously — and the contract itself refuses over-limit payments using fully homomorphic encryption (FHE), without ever seeing the amounts.
+VeilCard is a budget-capped payment vault for autonomous AI agents on BNB Chain. An owner funds the vault with confidential stablecoins (ERC-7984) and registers one or more agents, each with its own encrypted per-call cap and encrypted daily budget. Agents buy AI API calls autonomously — and the contract itself refuses over-limit payments using fully homomorphic encryption (FHE), without ever seeing the amounts. Budgets are isolated per agent: one agent's spend never touches another's limits, and no agent can decrypt another's numbers.
 
 The chain sees that payments happened. It never sees how much, what the balance is, or what your limits are.
 
@@ -25,7 +25,8 @@ A normal wallet is cash in your pocket. VeilCard is a company card with secret l
 ## How it works
 
 ```
-Owner ── wrap USDC ──▶ ConfidentialAllowance vault (encrypted caps + balance)
+Owner ── wrap USDC ──▶ ConfidentialAllowance vault (per-agent encrypted caps + balance)
+Owner ── addAgent(agent, encryptedCap, encryptedBudget) ──▶ vault
 Agent ── POST /api/ask ──▶ Paid API server ── 402 + invoice
 Agent ── pay(provider, encryptedAmount, invoice) ──▶ Vault
 Vault: withinCap = FHE.le(amount, cap)          (on ciphertext)
@@ -40,6 +41,7 @@ Server ──▶ AI answer
 - **Providers are allowlisted.** The agent can only pay addresses the owner approved.
 - **Daily windows reset spend.** The reset reveals timing only, never amounts.
 - **Receipts are selectively decryptable.** The provider can decrypt only its own receipt amount; the owner can decrypt caps, spend, balances and all receipts; everyone else can decrypt nothing.
+- **Multi-agent isolation.** Each agent has separate encrypted caps, budget and spend state. An agent can decrypt only its own numbers; the owner sees all. The live demo ships two presets — Research Agent (0.50/call, 5.00/day) and Scout Agent (0.10/call, 1.00/day) — switchable in the browser.
 
 ## Confidentiality design
 
@@ -60,7 +62,7 @@ contracts/
   ConfidentialAllowance.sol     The vault: encrypted caps, FHE enforcement, receipts
   interfaces/IERC7984.sol       Minimal confidential-token interface used by the vault
   mocks/MockConfidentialToken.sol  Local-test token with identical semantics
-test/ConfidentialAllowance.ts   13 FHEVM mock tests (caps, budget, replay, ACL, day rollover…)
+test/ConfidentialAllowance.ts   16 FHEVM mock tests (caps, budget, replay, ACL, day rollover, multi-agent isolation…)
 server/
   index.mjs    Paid-API server (x402-style 402 → pay → verify → answer)
   agent.mjs    Agent client with client-side budget mirror + decision log
@@ -83,7 +85,7 @@ npm run demo        # full Autopilot demo against BSC testnet
 npm start           # paid-API server + website at http://localhost:3000
 ```
 
-`npm run demo` creates testnet demo keys in `.env` if needed, deploys the vault if needed, starts the API server, and runs the agent: **Ask → Summarize → deliberate over-cap attempt (refused on-chain) → Translate → Sentiment**, ending with an assembled brief and BscScan links. The owner wallet needs a small amount of free BSC testnet tBNB for gas (the script prints the address and faucet links if the balance is zero).
+`npm run demo` creates testnet demo keys in `.env` if needed, deploys the vault if needed, starts the API server, and runs both agents: Research (**Ask → Summarize → deliberate over-cap attempt (refused on-chain) → Translate → Sentiment**) and Scout (tighter limits, its own refusal), ending with an assembled brief and BscScan links. Developers: see [QUICKSTART.md](QUICKSTART.md) for a five-minute integration and [MAINNET-READINESS.md](MAINNET-READINESS.md) for measured gas costs, the upgrade path and the threat model. The owner wallet needs a small amount of free BSC testnet tBNB for gas (the script prints the address and faucet links if the balance is zero).
 
 Manual deployment:
 
@@ -96,18 +98,24 @@ npm run build:web                 # rebuilds docs/ with the deployed addresses
 
 Deployed and verified end-to-end on BSC testnet (chain 97) on 2026-12-17. Machine-readable records: [`deployments.json`](deployments.json) (addresses + setup transactions) and [`proof.json`](proof.json) (Autopilot run, independently re-verified).
 
-- **ConfidentialAllowance vault:** [`0x14762b345b45089cfdf00b42daf22a8a26074b68`](https://testnet.bscscan.com/address/0x14762b345b45089cfdf00b42daf22a8a26074b68)
-- Deploy: [tx](https://testnet.bscscan.com/tx/0x6f05a2e39de65c6876db85bcd4d3e59763dd5b89be66bb9471d380f9f38f6cb2) · Wrap 20 cUSDC into vault: [tx](https://testnet.bscscan.com/tx/0x319742da2163d5ffbb626abda70c437ac6b7c2290ca5d896b47217f1fc164de6) · Encrypted caps set (0.50/call, 5.00/day): [tx](https://testnet.bscscan.com/tx/0x34e34045ce5c0f18091e584d1de66fa7935e99728e3823fe9b08c76f845dfa22)
+- **ConfidentialAllowance vault (multi-agent):** [`0x56348a8bf4f82c1290cc6f041b6beb6182f2cafb`](https://testnet.bscscan.com/address/0x56348a8bf4f82c1290cc6f041b6beb6182f2cafb)
+- Deploy: [tx](https://testnet.bscscan.com/tx/0xaf2e0ad8f4ef0798065954a09e9dc9abb70268277359d088d580a83111c51f2c) · Wrap 20 cUSDC: [tx](https://testnet.bscscan.com/tx/0xa7b13cb3ef4b9e05d485c87745ebc82a1e07dbb5e2b80fd8165b2fac40173dd0) · Research Agent registered (0.50/5.00): [tx](https://testnet.bscscan.com/tx/0xdacc3edd1761bc34182e68d941d4f5d1a46ffb2877d11175effebe40df421cbe) · Scout Agent registered (0.10/1.00): [tx](https://testnet.bscscan.com/tx/0x9753a1bbc63206223908d1673494e0182398fb67ff55d2c5a4e909341aa81ef5)
 
-### Autopilot proof run (all amounts encrypted on-chain; verified by owner decryption of receipt handles)
+### Multi-agent Autopilot proof (all amounts encrypted on-chain; verified by owner decryption of receipt handles)
 
-| Step | Paid | Transaction |
-| --- | --- | --- |
-| Ask | 0.05 cUSDC | [tx](https://testnet.bscscan.com/tx/0x837116044b1dc019ba2d01623860ec3a7f682998122c326fb3171670329b04a6) |
-| Summarize | 0.10 cUSDC | [tx](https://testnet.bscscan.com/tx/0xfdead81d51499afe413b37cb7b9a47990d17eb4063dca074fb6f6d3a6dfdf7ae) |
-| Over-cap attempt (2.00 vs 0.50 cap) | **0 — refused on-chain** | [tx](https://testnet.bscscan.com/tx/0x05c587572ee30f01d150051e91c765bc3295f4db0bac16b8ca0368809b17f4be) |
-| Translate | 0.05 cUSDC | [tx](https://testnet.bscscan.com/tx/0x03656014320fdc79629c9fd087b504f68205752bacca79a10dfda484885af71d) |
-| Sentiment | 0.03 cUSDC | [tx](https://testnet.bscscan.com/tx/0x9967ace06855326cf7832c7f0fad0e37008ababee8ff0b1962e4bcf1194cf804) |
+| Agent | Step | Paid | Transaction |
+| --- | --- | --- | --- |
+| Research | Ask | 0.05 cUSDC | [tx](https://testnet.bscscan.com/tx/0x126ac9b1352ee6039ea1692118eb5bb1d69b6486953933411e1a121e18c9f647) |
+| Research | Summarize | 0.10 cUSDC | [tx](https://testnet.bscscan.com/tx/0x1434b458df54e5195fbdb3fb61d6b0016c077aacf5c03793f1b3da8da64d12c7) |
+| Research | Over-cap attempt (2.00 vs 0.50 cap) | **0 — refused on-chain** | [tx](https://testnet.bscscan.com/tx/0xa3ef4e61b6713055fc2ba3985292002e8bd8f004a8cc1ce41f43aa77249804b9) |
+| Research | Translate | 0.05 cUSDC | [tx](https://testnet.bscscan.com/tx/0x69ab74a8d6b78c7ba22a880727bb4d876c582b7c8d4b2437998e7c3d9bc70d0a) |
+| Research | Sentiment | 0.03 cUSDC | [tx](https://testnet.bscscan.com/tx/0xc5cf66f1c7bc3c2f3b790a73b7570d90426f0d8315ec039d622d03a94518055c) |
+| Scout | Ask | 0.05 cUSDC | [tx](https://testnet.bscscan.com/tx/0xfb843dde07b09e66c0dfde45a52bb2ec8e61ee230198d947c2cbb06fe9b4048a) |
+| Scout | Summarize | 0.10 cUSDC | [tx](https://testnet.bscscan.com/tx/0x46dec69945ed28d110df47ef786ee67eaf07cb0caaf6115fde8c21470048b1f7) |
+| Scout | Over-cap attempt (0.50 vs 0.10 cap) | **0 — refused on-chain** | [tx](https://testnet.bscscan.com/tx/0x2fe4ac5dd46b4f6c474a0bbd09e41ce38f8ca011fc05046b2ec443502234bbcd) |
+| Scout | Sentiment | 0.03 cUSDC | [tx](https://testnet.bscscan.com/tx/0x5d870b3d933ce729aa51285eb1e908d6ee3c53a35e2646de2a589520ca4c358f) |
+
+Per-agent spend isolation was verified live: after both runs the owner decrypted Research spend and Scout spend separately, and Scout's attempt to decrypt Research's spend was denied by the on-chain ACL (recorded in [`proof.json`](proof.json)).
 
 Open any transaction on BscScan: you will see a payment to the vault, but no amount, no balance and no cap anywhere — those exist only as ciphertext. The paid amounts above were recovered by decrypting the on-chain receipt handles with the owner's key.
 
@@ -119,11 +127,11 @@ Zama's published BSC testnet tokens are used throughout:
 
 ## Tests
 
-13 tests cover: encrypted cap storage and owner decryption; in-cap payment with spend tracking and provider receipt decryption; on-chain over-cap refusal (zero transferred); daily-budget exhaustion; invoice replay rejection; non-allowlisted provider rejection; non-agent and non-owner rejection; ACL isolation (strangers cannot decrypt spend or caps); day-window spend reset; balance clamping; owner balance view grant; owner withdrawal.
+16 tests cover: encrypted cap storage and owner decryption; in-cap payment with spend tracking and provider receipt decryption; on-chain over-cap refusal (zero transferred); daily-budget exhaustion; invoice replay rejection; non-allowlisted provider rejection; non-agent and non-owner rejection; ACL isolation (strangers cannot decrypt spend or caps); day-window spend reset; balance clamping; owner balance view grant; owner withdrawal.
 
 ```bash
 npm test
-# 13 passing
+# 16 passing
 ```
 
 ## Honest limitations (demo scope)

@@ -15,9 +15,11 @@ const EXPLORER = 'https://testnet.bscscan.com';
 const USDCMOCK = '0xF468c93b4F9c5Fc72698d0674B7C5c61ceD124DC';
 const CUSDCMOCK = '0xbD875FBC6048461f703691793049Da082CeF9e78';
 const UNIT = 1_000_000n;
-const CAP = 500_000n;
-const BUDGET = 5_000_000n;
 const FUND = 20_000_000n;
+const AGENT_PRESETS = [
+  { id: 'research', name: 'Research Agent', cap: 500_000n, budget: 5_000_000n },
+  { id: 'scout', name: 'Scout Agent', cap: 100_000n, budget: 1_000_000n },
+];
 const SERVICES = {
   ask: { price: 50_000n, label: 'Ask' },
   summarize: { price: 100_000n, label: 'Summarize' },
@@ -52,8 +54,38 @@ const publicClient = createPublicClient({ chain: viemChain, transport: http(RPC)
 let account = null;
 let walletClient = null;
 let sdk = null;
+let ownerKey = null;
+let agents = {};
+let activeAgentId = 'research';
 let vaultAddress = localStorage.getItem('veilcard:vault') || '';
 let spentLocal = 0n;
+
+function deriveAgentKey(pk, id) {
+  const ORDER = BigInt('0xfffffffffffffffffffffffffffffffebaaedce6af48a03bbfd25e8cd0364141');
+  let candidate = keccak256(toHex(`${pk}:${id}`));
+  let n = 0;
+  while (BigInt(candidate) >= ORDER || BigInt(candidate) === 0n) {
+    n += 1;
+    candidate = keccak256(toHex(`${pk}:${id}:${n}`));
+  }
+  return candidate;
+}
+
+function makeAgent(id) {
+  const key = deriveAgentKey(ownerKey, id);
+  const acct = privateKeyToAccount(key);
+  const wc = createWalletClient({ account: acct, chain: viemChain, transport: http(RPC) });
+  const chain = { ...bscTestnet, network: RPC };
+  const config = createConfig({ chains: [chain], publicClient, walletClient: wc, relayers: { [chain.id]: web({ offloadEncrypt: false }) } });
+  return { id, account: acct, walletClient: wc, sdk: new ZamaSDK(config), spent: 0n };
+}
+
+function activeAgent() {
+  return agents[activeAgentId];
+}
+function activePreset() {
+  return AGENT_PRESETS.find((a) => a.id === activeAgentId);
+}
 let apRunning = false;
 let apStop = false;
 
@@ -68,11 +100,11 @@ function initSdk() {
   sdk = new ZamaSDK(config);
 }
 
-async function encrypt64(value, contractAddress) {
-  const { encryptedValues, inputProof } = await sdk.encrypt({
+async function encrypt64(value, contractAddress, sdkToUse = sdk, userAddress = account.address) {
+  const { encryptedValues, inputProof } = await sdkToUse.encrypt({
     values: [{ value: BigInt(value), type: 'euint64' }],
     contractAddress,
-    userAddress: account.address,
+    userAddress,
   });
   return { external: encryptedValues[0], proof: inputProof };
 }
@@ -124,9 +156,12 @@ async function refreshWallet() {
 
 function setKey(pk, label) {
   localStorage.setItem('veilcard:key', pk);
+  ownerKey = pk;
   account = privateKeyToAccount(pk);
   walletClient = createWalletClient({ account, chain: viemChain, transport: http(RPC) });
   initSdk();
+  agents = {};
+  for (const preset of AGENT_PRESETS) agents[preset.id] = makeAgent(preset.id);
   toast(`${label}: ${short(account.address)}`, 'success');
   refreshWallet();
 }
@@ -163,7 +198,7 @@ async function setupVault() {
   try {
     setStep('deploy', 'doing', 'Deploying…');
     const { receipt } = await sendTx(() =>
-      walletClient.deployContract({ abi: VAULT_ABI, bytecode: VAULT_BYTECODE, args: [CUSDCMOCK, account.address] }),
+      walletClient.deployContract({ abi: VAULT_ABI, bytecode: VAULT_BYTECODE, args: [CUSDCMOCK] }),
     );
     vaultAddress = receipt.contractAddress;
     localStorage.setItem('veilcard:vault', vaultAddress);
@@ -178,14 +213,23 @@ async function setupVault() {
     await sendTx(() => walletClient.writeContract({ address: CUSDCMOCK, abi: WRAPPER_ABI, functionName: 'wrap', args: [vaultAddress, FUND] }));
     setStep('fund', 'done', 'Funded 20.00');
 
-    setStep('caps', 'doing', 'Encrypting…');
-    const cap = await encrypt64(CAP, vaultAddress);
-    const budget = await encrypt64(BUDGET, vaultAddress);
-    setStep('caps', 'doing', 'Submitting…');
-    await sendTx(() =>
-      walletClient.writeContract({ address: vaultAddress, abi: VAULT_ABI, functionName: 'setCaps', args: [cap.external, cap.proof, budget.external, budget.proof] }),
-    );
-    setStep('caps', 'done', 'Limits sealed');
+    setStep('agents', 'doing', 'Encrypting limits…');
+    for (const preset of AGENT_PRESETS) {
+      const cap = await encrypt64(preset.cap, vaultAddress);
+      const budget = await encrypt64(preset.budget, vaultAddress);
+      setStep('agents', 'doing', `Registering ${preset.name}…`);
+      await sendTx(() =>
+        walletClient.writeContract({
+          address: vaultAddress,
+          abi: VAULT_ABI,
+          functionName: 'addAgent',
+          args: [agents[preset.id].account.address, cap.external, cap.proof, budget.external, budget.proof],
+        }),
+      );
+      // Gas money so the agent can transact on its own.
+      await sendTx(() => walletClient.sendTransaction({ to: agents[preset.id].account.address, value: 4_000_000_000_000_000n }));
+    }
+    setStep('agents', 'done', 'Two agents sealed');
 
     setStep('provider', 'doing', 'Allowlisting…');
     await sendTx(() => walletClient.writeContract({ address: vaultAddress, abi: VAULT_ABI, functionName: 'setProvider', args: [provider, true] }));
@@ -211,16 +255,24 @@ async function setupVault() {
 async function refreshDecrypted() {
   if (!vaultAddress || !sdk) return;
   try {
-    const [capH, budH, spentH] = await Promise.all([
-      publicClient.readContract({ address: vaultAddress, abi: VAULT_ABI, functionName: 'getPerCallCap' }),
-      publicClient.readContract({ address: vaultAddress, abi: VAULT_ABI, functionName: 'getDailyBudget' }),
-      publicClient.readContract({ address: vaultAddress, abi: VAULT_ABI, functionName: 'getSpentToday' }),
-    ]);
-    const [cap, bud, spent] = await Promise.all([decrypt64Retry(capH, vaultAddress), decrypt64Retry(budH, vaultAddress), decrypt64Retry(spentH, vaultAddress)]);
-    $('viewCap').textContent = `${fmt(cap)} cUSDC`;
-    $('viewBudget').textContent = `${fmt(bud)} cUSDC`;
-    $('viewSpent').textContent = `${fmt(spent)} cUSDC`;
-    spentLocal = spent;
+    for (const preset of AGENT_PRESETS) {
+      const addr = agents[preset.id].account.address;
+      const [capH, budH, spentH] = await Promise.all([
+        publicClient.readContract({ address: vaultAddress, abi: VAULT_ABI, functionName: 'getPerCallCap', args: [addr] }),
+        publicClient.readContract({ address: vaultAddress, abi: VAULT_ABI, functionName: 'getDailyBudget', args: [addr] }),
+        publicClient.readContract({ address: vaultAddress, abi: VAULT_ABI, functionName: 'getSpentToday', args: [addr] }),
+      ]);
+      const [cap, bud, spent] = await Promise.all([decrypt64Retry(capH, vaultAddress), decrypt64Retry(budH, vaultAddress), decrypt64Retry(spentH, vaultAddress)]);
+      agents[preset.id].spent = spent;
+      const spentEl = $(preset.id === 'research' ? 'spentResearch' : 'spentScout');
+      if (spentEl) spentEl.textContent = `Spent: ${fmt(spent)} / ${fmt(bud)} cUSDC`;
+      if (preset.id === activeAgentId) {
+        $('viewCap').textContent = `${fmt(cap)} cUSDC`;
+        $('viewBudget').textContent = `${fmt(bud)} cUSDC`;
+        $('viewSpent').textContent = `${fmt(spent)} cUSDC`;
+        spentLocal = spent;
+      }
+    }
     await sendTx(() => walletClient.writeContract({ address: vaultAddress, abi: VAULT_ABI, functionName: 'grantBalanceView', args: [] }));
     const balH = await publicClient.readContract({ address: vaultAddress, abi: VAULT_ABI, functionName: 'getVaultBalance' });
     const bal = await decrypt64Retry(balH, vaultAddress);
@@ -290,19 +342,21 @@ function logLine(msg, cls = '') {
 
 async function payFor(serviceId, input, amountOverride, log) {
   const service = SERVICES[serviceId];
+  const agent = activeAgent();
+  const preset = activePreset();
   const invoiceId = `inv_${Math.random().toString(16).slice(2, 10)}${Date.now().toString(16)}`;
   const invoiceBytes32 = keccak256(toHex(invoiceId));
   log(`402 Payment Required — ${service.label} costs ${fmt(service.price)} cUSDC (invoice ${invoiceId})`);
   const amount = amountOverride !== undefined ? BigInt(amountOverride) : service.price;
-  if (amount > CAP) log(`Budget check: ${fmt(amount)} exceeds the secret per-call cap — submitting to prove on-chain refusal`, 'info');
-  else if (spentLocal + amount > BUDGET) log('Budget check: daily budget would be exceeded — submitting to prove on-chain refusal', 'info');
-  else log(`Budget check passed (spent ${fmt(spentLocal)} / ${fmt(BUDGET)} today)`, 'good');
+  if (amount > preset.cap) log(`Budget check: ${fmt(amount)} exceeds ${preset.name}'s secret per-call cap ${fmt(preset.cap)} — submitting to prove on-chain refusal`, 'info');
+  else if (agent.spent + amount > preset.budget) log('Budget check: daily budget would be exceeded — submitting to prove on-chain refusal', 'info');
+  else log(`Budget check passed (${preset.name} spent ${fmt(agent.spent)} / ${fmt(preset.budget)} today)`, 'good');
 
   log('Encrypting amount in your browser…');
-  const { external, proof } = await encrypt64(amount, vaultAddress);
+  const { external, proof } = await encrypt64(amount, vaultAddress, agent.sdk, agent.account.address);
   log('Submitting confidential payment — the chain sees a transaction, never the value');
   const { hash } = await sendTx(() =>
-    walletClient.writeContract({ address: vaultAddress, abi: VAULT_ABI, functionName: 'pay', args: [CFG.providerAddress, external, proof, invoiceBytes32] }),
+    agent.walletClient.writeContract({ address: vaultAddress, abi: VAULT_ABI, functionName: 'pay', args: [CFG.providerAddress, external, proof, invoiceBytes32] }),
   );
   log(`Payment settled: <a href="${EXPLORER}/tx/${hash}" target="_blank" rel="noopener">${short(hash)}</a>`);
   const chainLink = $('chainLink');
@@ -312,7 +366,9 @@ async function payFor(serviceId, input, amountOverride, log) {
   const handle = await publicClient.readContract({ address: vaultAddress, abi: VAULT_ABI, functionName: 'getReceipt', args: [invoiceBytes32] });
   log('Verifying the encrypted receipt — decryption can take a moment…');
   const paid = await decrypt64Retry(handle, vaultAddress);
-  spentLocal += paid;
+  agent.spent += paid;
+  spentLocal = agent.spent;
+  updateComparison(hash, handle, paid).catch(() => {});
   if (paid === 0n) {
     log('Vault refused on-chain: transferred 0. Caps and balance stayed secret.', 'bad');
     return { refused: true, paid, hash, invoiceId };
@@ -329,6 +385,17 @@ async function payFor(serviceId, input, amountOverride, log) {
   }
 }
 
+async function updateComparison(hash, handle, paid) {
+  const preset = activePreset();
+  const agent = activeAgent();
+  $('cmpTx').textContent = short(hash);
+  $('cmpFrom').textContent = `${preset.name} ${short(agent.account.address)}`;
+  $('cmpPaid').textContent = paid === 0n ? '0 — refused' : `${fmt(paid)} cUSDC`;
+  $('cmpCap').textContent = `${fmt(preset.cap)} cUSDC`;
+  $('cmpSpent').textContent = `${fmt(agent.spent)} / ${fmt(preset.budget)} cUSDC`;
+  $('cmpHandle').textContent = short(handle);
+}
+
 async function runAutopilot() {
   if (apRunning) return;
   apRunning = true;
@@ -338,40 +405,48 @@ async function runAutopilot() {
   $('apBrief').hidden = true;
   $('apLog').innerHTML = '';
   $('apState').textContent = 'Running';
-  const steps = 5;
+  const preset = activePreset();
+  const agent = activeAgent();
+  const plans = {
+    research: [
+      ['ask', 'In two sentences: why do AI agents need spending limits when they pay for API calls?', undefined, 'Ask'],
+      ['summarize', 'AI agents need spending limits to prevent runaway costs and abuse. Encrypted caps enforce the limit without revealing the budget.', undefined, 'Summary'],
+      ['summarize', 'Deliberate over-cap attempt.', 2_000_000n, 'Over-cap attempt (2.00)'],
+      ['translate', 'Confidential payments keep budgets private.', undefined, 'Translate'],
+      ['sentiment', 'This agent paid for four API calls and the chain never saw a single amount. Brilliant.', undefined, 'Sentiment'],
+    ],
+    scout: [
+      ['ask', 'In one sentence: what is a confidential payment?', undefined, 'Ask'],
+      ['summarize', 'Scout agents scan cheaply: small caps, small budgets, many tiny checks.', undefined, 'Summary'],
+      ['summarize', 'Scout over-cap attempt.', 500_000n, 'Over-cap attempt (0.50)'],
+      ['sentiment', 'Tiny budgets, total privacy. Excellent.', undefined, 'Sentiment'],
+    ],
+  };
+  const plan = plans[preset.id];
+  const steps = plan.length;
   let done = 0;
   const progress = () => ($('apProgress').style.width = `${(done / steps) * 100}%`);
   const brief = [];
   let paidCalls = 0;
   try {
-    logLine(`Agent ${short(account.address)} online. Vault ${short(vaultAddress)}. One start — no further clicks.`, 'info');
-    const ask = await payFor('ask', 'In two sentences: why do AI agents need spending limits when they pay for API calls?', undefined, logLine);
-    done++; progress();
-    if (ask.answer) { brief.push(['Ask', ask.answer]); paidCalls++; }
-    if (apStop) throw new Error('Stopped by you');
-
-    const sum = await payFor('summarize', ask.answer || 'AI agents need spending limits to prevent runaway costs.', undefined, logLine);
-    done++; progress();
-    if (sum.answer) { brief.push(['Summary', sum.answer]); paidCalls++; }
-    if (apStop) throw new Error('Stopped by you');
-
-    const over = await payFor('summarize', 'Deliberate over-cap attempt.', 2_000_000n, logLine);
-    done++; progress();
-    brief.push(['Over-cap attempt (2.00)', over.refused ? 'Refused on-chain — 0 transferred, limits stayed secret.' : 'Unexpectedly paid.']);
-    if (apStop) throw new Error('Stopped by you');
-
-    const tr = await payFor('translate', 'Confidential payments keep budgets private.', undefined, logLine);
-    done++; progress();
-    if (tr.answer) { brief.push(['Translate', tr.answer]); paidCalls++; }
-    if (apStop) throw new Error('Stopped by you');
-
-    const se = await payFor('sentiment', 'This agent paid for four API calls and the chain never saw a single amount. Brilliant.', undefined, logLine);
-    done++; progress();
-    if (se.answer) { brief.push(['Sentiment', se.answer]); paidCalls++; }
+    logLine(`${preset.name} ${short(agent.account.address)} online. Vault ${short(vaultAddress)}. Secret cap ${fmt(preset.cap)}, budget ${fmt(preset.budget)}. One start — no further clicks.`, 'info');
+    for (const [service, input, override, label] of plan) {
+      const r = await payFor(service, input, override, logLine);
+      done++; progress();
+      if (r.paid > 0n) paidCalls++;
+      if (override !== undefined) {
+        brief.push([label, r.refused ? 'Refused on-chain — 0 transferred, limits stayed secret.' : 'Unexpectedly paid.']);
+      } else if (r.answer) {
+        brief.push([label, r.answer]);
+      } else {
+        brief.push([label, 'Payment verified on-chain; AI backend was busy, answer pending.']);
+      }
+      if (apStop) throw new Error('Stopped by you');
+    }
 
     $('apState').textContent = 'Complete';
     const box = $('apBrief');
-    box.innerHTML = `<h4>Autopilot brief</h4>${brief.map(([k, v]) => `<p><strong>${k}:</strong> ${v.replace(/</g, '&lt;')}</p>`).join('')}<p><strong>Total spent:</strong> ${fmt(spentLocal)} / ${fmt(BUDGET)} cUSDC across ${paidCalls} paid calls. Every amount above was encrypted on-chain.</p>`;
+    box.innerHTML = `<h4>${preset.name} — Autopilot brief</h4>${brief.map(([k, v]) => `<p><strong>${k}:</strong> ${v.replace(/</g, '&lt;')}</p>`).join('')}<p><strong>Total spent:</strong> ${fmt(agent.spent)} / ${fmt(preset.budget)} cUSDC across ${paidCalls} paid calls. The other agent's budget was never touched — budgets are isolated per agent, and every amount above was encrypted on-chain.</p>`;
     box.hidden = false;
     logLine('Autopilot complete. Brief assembled.', 'good');
     await refreshDecrypted();
@@ -450,6 +525,29 @@ $('btnStop').addEventListener('click', () => (apStop = true));
 $('btnManualPay').addEventListener('click', manualPay);
 $('svcSelect').addEventListener('change', (e) => {
   $('svcAmount').value = fmt(SERVICES[e.target.value].price);
+});
+
+function selectAgent(id) {
+  activeAgentId = id;
+  for (const preset of AGENT_PRESETS) {
+    const card = $(preset.id === 'research' ? 'agentCardResearch' : 'agentCardScout');
+    const selected = preset.id === id;
+    card.classList.toggle('selected', selected);
+    card.setAttribute('aria-checked', String(selected));
+  }
+  spentLocal = agents[id]?.spent || 0n;
+  if (vaultAddress && sdk) refreshDecrypted();
+}
+$('agentCardResearch').addEventListener('click', () => selectAgent('research'));
+$('agentCardScout').addEventListener('click', () => selectAgent('scout'));
+
+$('btnCopyCode').addEventListener('click', async () => {
+  try {
+    await navigator.clipboard.writeText($('quickstartCode').textContent);
+    toast('Quick-start code copied', 'success');
+  } catch {
+    toast('Copy failed — select the code manually', 'error');
+  }
 });
 
 // counters + reveal

@@ -18,6 +18,7 @@ if (!existsSync(envPath) || !readFileSync(envPath, 'utf8').includes('OWNER_PRIVA
   const lines = [
     `OWNER_PRIVATE_KEY=${ownerKey}`,
     `AGENT_PRIVATE_KEY=${generatePrivateKey()}`,
+    `AGENT_B_PRIVATE_KEY=${generatePrivateKey()}`,
     `PROVIDER_PRIVATE_KEY=${generatePrivateKey()}`,
     'PORT=3000',
     '',
@@ -27,7 +28,7 @@ if (!existsSync(envPath) || !readFileSync(envPath, 'utf8').includes('OWNER_PRIVA
 }
 
 // Reload config now that .env exists.
-const { VAULT_ADDRESS, DEFAULT_CAP, DEFAULT_BUDGET, EXPLORER, fmtUnits } = await import('./config.mjs');
+const { VAULT_ADDRESS, AGENTS, EXPLORER, fmtUnits } = await import('./config.mjs');
 const { makeClients } = await import('./fhe.mjs');
 const { privateKeyToAccount } = await import('viem/accounts');
 
@@ -59,12 +60,13 @@ await new Promise((r) => setTimeout(r, 2500));
 // 4. Autopilot run.
 try {
   const { VeilAgent } = await import('./agent.mjs');
+  const research = AGENTS.find((a) => a.id === 'research');
   const agent = new VeilAgent({
     privateKey: process.env.AGENT_PRIVATE_KEY,
-    cap: DEFAULT_CAP,
-    budget: DEFAULT_BUDGET,
+    cap: research.cap,
+    budget: research.budget,
   });
-  console.log(`\nAgent ${agent.account.address} — Autopilot start (one start, no further clicks)\n`);
+  console.log(`\n${research.name} ${agent.account.address} — Autopilot start (one start, no further clicks)\n`);
 
   const brief = [];
   const ask = await agent.buy('ask', 'In two sentences: why do AI agents need spending limits when they pay for API calls?');
@@ -84,7 +86,18 @@ try {
 
   console.log('\n===== AUTOPILOT BRIEF =====');
   for (const line of brief) console.log(line);
-  console.log(`\nSpent ${fmtUnits(agent.spent)} / ${fmtUnits(DEFAULT_BUDGET)} cUSDC across ${agent.payments.filter((p) => p.paid > 0n).length} paid calls.`);
+  console.log(`\nSpent ${fmtUnits(agent.spent)} / ${fmtUnits(research.budget)} cUSDC across ${agent.payments.filter((p) => p.paid > 0n).length} paid calls.`);
+
+  const scoutPreset = AGENTS.find((a) => a.id === 'scout');
+  const scout = new VeilAgent({
+    privateKey: process.env.AGENT_B_PRIVATE_KEY,
+    cap: scoutPreset.cap,
+    budget: scoutPreset.budget,
+  });
+  console.log(`\n${scoutPreset.name} ${scout.account.address} — tighter secret limits (cap ${fmtUnits(scoutPreset.cap)}, budget ${fmtUnits(scoutPreset.budget)})\n`);
+  const sAsk = await scout.buy('ask', 'In one sentence: what is a confidential payment?');
+  const sOver = await scout.buy('summarize', 'Scout over-cap attempt.', { amountOverride: 500_000n });
+  console.log(`Scout spent ${fmtUnits(scout.spent)} / ${fmtUnits(scoutPreset.budget)} cUSDC; over-cap refused: ${!!sOver.refused}. Budgets are isolated per agent.`);
   for (const p of agent.payments) console.log(`- ${p.service}: ${fmtUnits(p.paid)} cUSDC — ${EXPLORER}/tx/${p.txHash}`);
 } finally {
   server.kill();
