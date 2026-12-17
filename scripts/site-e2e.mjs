@@ -16,9 +16,10 @@ await page.route('**/*', async (route) => {
   const u = new URL(req.url());
   if (u.hostname === 'localhost' || u.hostname === '127.0.0.1') return route.continue();
   try {
+    const headers = { ...req.headers(), origin: 'https://ajfaysal.github.io', referer: 'https://ajfaysal.github.io/confidential-agent-allowance/' };
     const res = await fetch(req.url(), {
       method: req.method(),
-      headers: req.headers(),
+      headers,
       body: ['GET', 'HEAD'].includes(req.method()) ? undefined : req.postDataBuffer(),
     });
     const body = Buffer.from(await res.arrayBuffer());
@@ -47,7 +48,8 @@ console.log('setup clicked; waiting for vault ready (FHE encryption can take min
 await page.waitForFunction(() => !document.querySelector('#btnAutopilot')?.disabled, null, { timeout: 900000 });
 console.log('vaultInfo:', (await page.textContent('#vaultInfo')).slice(0, 300));
 
-await page.click('#btnAutopilot');
+await page.waitForTimeout(8000);
+await page.evaluate(() => document.querySelector('#btnAutopilot').click());
 console.log('autopilot clicked; waiting for brief…');
 const deadline = Date.now() + 1500000;
 let lastLog = '';

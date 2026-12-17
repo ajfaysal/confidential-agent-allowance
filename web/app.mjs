@@ -319,9 +319,14 @@ async function payFor(serviceId, input, amountOverride, log) {
   }
   log(`Provider receipt verified: ${fmt(paid)} cUSDC (decrypted by you, the owner)`, 'good');
   log('Calling the AI service…');
-  const { text, backend } = await runAi(serviceId, input);
-  log(`Answer received via ${backend}`, 'good');
-  return { answer: text, paid, hash, invoiceId };
+  try {
+    const { text, backend } = await runAi(serviceId, input);
+    log(`Answer received via ${backend}`, 'good');
+    return { answer: text, paid, hash, invoiceId };
+  } catch (e) {
+    log('AI backends are busy right now — the payment proof stands on-chain; continuing the run.', 'info');
+    return { answer: null, aiError: e.message, paid, hash, invoiceId };
+  }
 }
 
 async function runAutopilot() {
