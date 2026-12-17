@@ -38,12 +38,15 @@ async function ovhChat(model, system, user) {
 }
 
 async function pollinationsChat(system, user) {
-  const prompt = encodeURIComponent(`${system}\n\n${user}`);
-  const res = await fetch(`https://text.pollinations.ai/${prompt}?model=openai`, {
-    signal: AbortSignal.timeout(25_000),
+  const res = await fetch('https://text.pollinations.ai/openai', {
+    method: 'POST',
+    headers: { 'content-type': 'application/json' },
+    body: JSON.stringify({ model: 'openai', messages: [{ role: 'system', content: system }, { role: 'user', content: user }] }),
+    signal: AbortSignal.timeout(30_000),
   });
   if (!res.ok) throw new Error(`Pollinations HTTP ${res.status}`);
-  const text = (await res.text()).trim();
+  const json = await res.json();
+  const text = json?.choices?.[0]?.message?.content?.trim();
   if (!text) throw new Error('Pollinations empty reply');
   return text;
 }
@@ -53,6 +56,12 @@ export async function runAi(system, user) {
   const order = [...OVH_MODELS].sort(() => Math.random() - 0.5);
   let lastError;
   for (let round = 0; round < 3; round++) {
+    try {
+      const text = await pollinationsChat(system, user);
+      return { text, backend: 'pollinations' };
+    } catch (e) {
+      lastError = e;
+    }
     for (const model of order) {
       try {
         const text = await ovhChat(model, system, user);
@@ -60,12 +69,6 @@ export async function runAi(system, user) {
       } catch (e) {
         lastError = e;
       }
-    }
-    try {
-      const text = await pollinationsChat(system, user);
-      return { text, backend: 'pollinations' };
-    } catch (e) {
-      lastError = e;
     }
     await sleep(round === 0 ? 4_000 : 12_000);
   }
