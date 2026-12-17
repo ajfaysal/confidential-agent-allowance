@@ -240,24 +240,35 @@ const PROMPTS = {
 };
 async function runAi(serviceId, input) {
   const p = PROMPTS[serviceId];
-  const order = [...OVH_MODELS].sort(() => Math.random() - 0.5);
-  for (const model of order) {
+  const models = ['Meta-Llama-3_3-70B-Instruct', 'Mistral-Small-3.2-24B-Instruct-2506', 'Qwen3-32B', 'gpt-oss-120b', 'Meta-Llama-3_1-8B-Instruct', 'Mistral-7B-Instruct-v0.3', 'Qwen2.5-VL-72B-Instruct', 'deepseek-r1-distill-llama-70b'];
+  let lastError;
+  for (let round = 0; round < 3; round++) {
+    const order = [...models].sort(() => Math.random() - 0.5);
+    for (const model of order) {
+      try {
+        const res = await fetch('https://oai.endpoints.kepler.ai.cloud.ovh.net/v1/chat/completions', {
+          method: 'POST',
+          headers: { 'content-type': 'application/json' },
+          body: JSON.stringify({ model, messages: [{ role: 'system', content: p.system }, { role: 'user', content: p.user(input) }], max_tokens: 400, temperature: 0.4 }),
+          signal: AbortSignal.timeout(20000),
+        });
+        if (!res.ok) { lastError = new Error(`OVH ${model} HTTP ${res.status}`); continue; }
+        const json = await res.json();
+        const text = json?.choices?.[0]?.message?.content?.trim();
+        if (text) return { text, backend: model };
+      } catch (e) { lastError = e; }
+    }
     try {
-      const res = await fetch('https://oai.endpoints.kepler.ai.cloud.ovh.net/v1/chat/completions', {
-        method: 'POST',
-        headers: { 'content-type': 'application/json' },
-        body: JSON.stringify({ model, messages: [{ role: 'system', content: p.system }, { role: 'user', content: p.user(input) }], max_tokens: 400, temperature: 0.4 }),
-        signal: AbortSignal.timeout(20000),
-      });
-      if (!res.ok) continue;
-      const json = await res.json();
-      const text = json?.choices?.[0]?.message?.content?.trim();
-      if (text) return { text, backend: model };
-    } catch { /* try next */ }
+      const res = await fetch(`https://text.pollinations.ai/${encodeURIComponent(`${p.system}\n\n${p.user(input)}`)}?model=openai`, { signal: AbortSignal.timeout(25000) });
+      if (res.ok) {
+        const text = (await res.text()).trim();
+        if (text) return { text, backend: 'pollinations' };
+      }
+      lastError = new Error(`Pollinations HTTP ${res.status}`);
+    } catch (e) { lastError = e; }
+    await sleep(round === 0 ? 4000 : 12000);
   }
-  const res = await fetch(`https://text.pollinations.ai/${encodeURIComponent(`${p.system}\n\n${p.user(input)}`)}?model=openai`, { signal: AbortSignal.timeout(25000) });
-  if (!res.ok) throw new Error('AI backends unavailable right now');
-  return { text: (await res.text()).trim(), backend: 'pollinations' };
+  throw lastError || new Error('AI backends unavailable right now');
 }
 
 // ---------- payments ----------
