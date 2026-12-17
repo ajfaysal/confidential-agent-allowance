@@ -44,7 +44,7 @@ console.log('walletGas:', await page.textContent('#walletGas'));
 
 await page.click('#btnSetup');
 console.log('setup clicked; waiting for vault ready (FHE encryption can take minutes)…');
-await page.waitForFunction(() => document.querySelector('#vaultInfo')?.textContent?.includes('0x'), null, { timeout: 900000 });
+await page.waitForFunction(() => !document.querySelector('#btnAutopilot')?.disabled, null, { timeout: 900000 });
 console.log('vaultInfo:', (await page.textContent('#vaultInfo')).slice(0, 300));
 
 await page.click('#btnAutopilot');

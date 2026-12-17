@@ -135,9 +135,10 @@ function updateVaultInfo() {
   const el = $('vaultInfo');
   if (vaultAddress) {
     el.innerHTML = `Vault: <a href="${EXPLORER}/address/${vaultAddress}" target="_blank" rel="noopener">${short(vaultAddress)}</a>`;
-    $('btnAutopilot').disabled = false;
-    $('btnManualPay').disabled = false;
-    $('btnDecrypt').disabled = false;
+    const ready = localStorage.getItem('veilcard:ready') === vaultAddress;
+    $('btnAutopilot').disabled = !ready;
+    $('btnManualPay').disabled = !ready;
+    $('btnDecrypt').disabled = !ready;
     const pv = $('proofVault');
     pv.href = `${EXPLORER}/address/${vaultAddress}`;
     pv.hidden = false;
@@ -190,6 +191,8 @@ async function setupVault() {
     await sendTx(() => walletClient.writeContract({ address: vaultAddress, abi: VAULT_ABI, functionName: 'setProvider', args: [provider, true] }));
     setStep('provider', 'done', 'Allowlisted');
 
+    localStorage.setItem('veilcard:ready', vaultAddress);
+    updateVaultInfo();
     toast('Vault ready — start Autopilot', 'success');
     await refreshDecrypted();
   } catch (e) {
