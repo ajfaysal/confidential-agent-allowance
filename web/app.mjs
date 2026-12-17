@@ -84,6 +84,21 @@ async function decrypt64(handle, contractAddress) {
   return typeof clear === 'bigint' ? clear : BigInt(clear);
 }
 
+// Fresh ACL grants can take a few blocks to propagate to the decryption
+// service; retry briefly instead of failing the flow.
+async function decrypt64Retry(handle, contractAddress, tries = 8) {
+  let last;
+  for (let i = 0; i < tries; i++) {
+    try {
+      return await decrypt64(handle, contractAddress);
+    } catch (e) {
+      last = e;
+      await sleep(6000);
+    }
+  }
+  throw last;
+}
+
 async function sendTx(fn) {
   const hash = await fn();
   const receipt = await publicClient.waitForTransactionReceipt({ hash, timeout: 240_000 });
@@ -198,14 +213,14 @@ async function refreshDecrypted() {
       publicClient.readContract({ address: vaultAddress, abi: VAULT_ABI, functionName: 'getDailyBudget' }),
       publicClient.readContract({ address: vaultAddress, abi: VAULT_ABI, functionName: 'getSpentToday' }),
     ]);
-    const [cap, bud, spent] = await Promise.all([decrypt64(capH, vaultAddress), decrypt64(budH, vaultAddress), decrypt64(spentH, vaultAddress)]);
+    const [cap, bud, spent] = await Promise.all([decrypt64Retry(capH, vaultAddress), decrypt64Retry(budH, vaultAddress), decrypt64Retry(spentH, vaultAddress)]);
     $('viewCap').textContent = `${fmt(cap)} cUSDC`;
     $('viewBudget').textContent = `${fmt(bud)} cUSDC`;
     $('viewSpent').textContent = `${fmt(spent)} cUSDC`;
     spentLocal = spent;
     await sendTx(() => walletClient.writeContract({ address: vaultAddress, abi: VAULT_ABI, functionName: 'grantBalanceView', args: [] }));
     const balH = await publicClient.readContract({ address: vaultAddress, abi: VAULT_ABI, functionName: 'getVaultBalance' });
-    const bal = await decrypt64(balH, vaultAddress);
+    const bal = await decrypt64Retry(balH, vaultAddress);
     $('viewBalance').textContent = `${fmt(bal)} cUSDC`;
   } catch (e) {
     toast(`Decrypt failed: ${e.shortMessage || e.message}`, 'error');
@@ -274,7 +289,8 @@ async function payFor(serviceId, input, amountOverride, log) {
   chainLink.hidden = false;
 
   const handle = await publicClient.readContract({ address: vaultAddress, abi: VAULT_ABI, functionName: 'getReceipt', args: [invoiceBytes32] });
-  const paid = await decrypt64(handle, vaultAddress);
+  log('Verifying the encrypted receipt — decryption can take a moment…');
+  const paid = await decrypt64Retry(handle, vaultAddress);
   spentLocal += paid;
   if (paid === 0n) {
     log('Vault refused on-chain: transferred 0. Caps and balance stayed secret.', 'bad');
