@@ -5,3 +5,5 @@ coverage/
 ignition/deployments/
 .env
 *.tsbuildinfo
+
+demo-work/

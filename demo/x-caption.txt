@@ -1,0 +1,5 @@
+VeilCard: the company card with secret limits for AI agents.
+
+Two agents. Encrypted budgets. One over-cap payment refused on-chain — the cap itself never revealed.
+
+Live demo + code: https://github.com/ajfaysal/confidential-agent-allowance

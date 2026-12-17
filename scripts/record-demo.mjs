@@ -1,5 +1,6 @@
 // Records the VeilCard demo video: live site walkthrough with real on-chain
-// Autopilot run. Writes markers.json with segment timestamps for editing.
+// multi-agent Autopilot runs and the chain-vs-you comparison moment.
+// Writes markers.json with segment timestamps for editing.
 import { chromium } from 'playwright-core';
 import { writeFileSync, mkdirSync } from 'node:fs';
 import { dirname, join } from 'node:path';
@@ -50,11 +51,28 @@ const scrollTo = async (sel, wait = 2500) => {
   await page.evaluate((s) => document.querySelector(s)?.scrollIntoView({ behavior: 'smooth', block: 'center' }), sel);
   await page.waitForTimeout(wait);
 };
+async function waitBrief(needle, timeoutMs = 1500000) {
+  const deadline = Date.now() + timeoutMs;
+  let lastLog = '';
+  while (Date.now() < deadline) {
+    const snap = await page.evaluate(() => ({
+      state: document.querySelector('#apState')?.textContent || '',
+      brief: document.querySelector('#apBrief')?.textContent || '',
+      log: document.querySelector('#apLog')?.textContent || '',
+    })).catch(() => null);
+    if (!snap) { await page.waitForTimeout(10000); continue; }
+    if (snap.log !== lastLog) { console.log('[apLog]', snap.log.slice(lastLog.length).trim().slice(0, 250)); lastLog = snap.log; }
+    if (snap.brief?.includes(needle)) return;
+    if (snap.state === 'Stopped') throw new Error('Autopilot stopped: ' + snap.log.slice(-400));
+    await page.waitForTimeout(10000);
+  }
+  throw new Error('Timed out waiting for brief: ' + needle);
+}
 
 mark('hero');
 await page.goto(SITE, { waitUntil: 'domcontentloaded', timeout: 60000 });
 await page.waitForTimeout(4500);
-await page.evaluate(() => window.scrollBy({ top: 500, behavior: 'smooth' }));
+await page.evaluate(() => window.scrollBy({ top: 520, behavior: 'smooth' }));
 await page.waitForTimeout(3000);
 await page.evaluate(() => window.scrollTo({ top: 0, behavior: 'smooth' }));
 await page.waitForTimeout(1500);
@@ -70,49 +88,44 @@ await page.waitForFunction(() => !document.querySelector('#btnAutopilot')?.disab
 mark('setup-done');
 await page.waitForTimeout(3000);
 
-mark('autopilot');
+mark('research-autopilot');
 await scrollTo('#autopilot', 1500);
 await page.evaluate(() => document.querySelector('#btnAutopilot').click());
-const deadline = Date.now() + 1500000;
-let lastLog = '';
-while (Date.now() < deadline) {
-  const snap = await page.evaluate(() => ({
-    state: document.querySelector('#apState')?.textContent || '',
-    brief: document.querySelector('#apBrief')?.textContent || '',
-    log: document.querySelector('#apLog')?.textContent || '',
-  })).catch(() => null);
-  if (!snap) { await page.waitForTimeout(10000); continue; }
-  const { state, brief, log } = snap;
-  if (log !== lastLog) {
-    console.log('[apLog]', log.slice(lastLog.length).trim().slice(0, 300));
-    lastLog = log;
-  }
-  if (brief?.includes('Total spent')) break;
-  if (state === 'Stopped') throw new Error('Autopilot stopped: ' + log.slice(-400));
-  await page.waitForTimeout(10000);
-}
-mark('brief');
+await waitBrief('Research Agent');
+mark('research-brief');
 await scrollTo('#apBrief', 3500);
 
-mark('decrypt');
-await page.evaluate(() => document.querySelector('#btnDecrypt').click());
-await page.waitForTimeout(25000);
-await scrollTo('#viewSpent', 3000);
-
-mark('chain-proof');
+mark('comparison');
+await scrollTo('.compare-panel', 3500);
 const txHref = await page.getAttribute('#chainLink', 'href');
 console.log('chainLink:', txHref);
 if (txHref) {
   const p2 = await context.newPage();
   await p2.goto(txHref, { waitUntil: 'domcontentloaded', timeout: 60000 }).catch(() => {});
   await p2.waitForTimeout(6000);
-  await p2.evaluate(() => window.scrollBy({ top: 600, behavior: 'smooth' }));
-  await p2.waitForTimeout(4000);
+  await p2.evaluate(() => window.scrollBy({ top: 650, behavior: 'smooth' }));
+  await p2.waitForTimeout(4500);
   await p2.close();
 }
+mark('comparison-done');
+await scrollTo('.compare-panel', 2500);
+
+mark('scout-autopilot');
+await scrollTo('#autopilot', 1200);
+await page.evaluate(() => document.querySelector('#agentCardScout').click());
+await page.waitForTimeout(12000);
+await page.evaluate(() => document.querySelector('#btnAutopilot').click());
+await waitBrief('Scout Agent');
+mark('scout-brief');
+await scrollTo('#apBrief', 3500);
+await scrollTo('.agent-switch', 3000);
+
+mark('developers');
+await scrollTo('#developers', 4000);
+mark('mainnet');
+await scrollTo('#mainnet', 4000);
 mark('roadmap');
-await page.evaluate(() => document.querySelector('#roadmap')?.scrollIntoView({ behavior: 'smooth' }) || window.scrollTo({ top: document.body.scrollHeight * 0.75, behavior: 'smooth' }));
-await page.waitForTimeout(4000);
+await scrollTo('#roadmap', 3500);
 await page.evaluate(() => window.scrollTo({ top: 0, behavior: 'smooth' }));
 await page.waitForTimeout(2500);
 mark('end');
